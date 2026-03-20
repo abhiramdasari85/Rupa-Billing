@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rupa Print World</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <header>
+    <h1 class="brand">Rupa Print World</h1>
+    <nav>
+      <select id="tab-selector" class="tab-select" aria-label="Select section">
+        <option value="invoice">New Estimation</option>
+        <option value="payments">Payments</option>
+        <option value="invoices">Estimations</option>
+        <option value="items-report">Stock Input</option>
+        <option value="stock-statement">Stock Statement</option>
+        <option value="item-usage">Item Usage</option>
+        <option value="cust-report">Customer Report</option>
+        <option value="tx-report">Transactions Report</option>
+        <option value="masters">Masters</option>
+      </select>
+    </nav>
+  </header>
+
+  <main>
+    <section id="masters" class="tab">
+      <h2>Masters</h2>
+      <div class="card">
+        <h3>Cloud Sync</h3>
+        <p>Sync your data in real-time across multiple devices using your Gmail account.</p>
+        <div class="actions" style="margin-top:12px">
+          <button id="google-login" class="primary">Sign in with Google</button>
+          <button id="google-logout" style="display:none">Sign Out</button>
+          <span id="cloud-status">Status: Offline (Local Only)</span>
+        </div>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>Add Customer</h3>
+          <form id="customer-form">
+            <label>
+              Customer Name
+              <input type="text" id="customer-name" required />
+            </label>
+            <button type="submit">Save Customer</button>
+          </form>
+          <h4>Customers</h4>
+          <ul id="customer-list"></ul>
+        </div>
+        <div class="card">
+          <h3>Add Item</h3>
+          <form id="item-form">
+            <label>
+              Description
+              <input type="text" id="item-desc" required />
+            </label>
+            <label>
+              Price
+              <input type="number" id="item-price" min="0" step="0.01" required />
+            </label>
+            <button type="submit">Save Item</button>
+          </form>
+          <h4>Items</h4>
+          <ul id="item-list"></ul>
+        </div>
+      </div>
+        <div class="grid two" style="margin-top:12px">
+          <div class="card">
+            <h3>Add Operator</h3>
+            <form id="operator-form">
+              <label>
+                Operator Name
+                <input type="text" id="operator-name" required />
+              </label>
+              <button type="submit">Save Operator</button>
+            </form>
+            <h4>Operators</h4>
+            <ul id="operator-list"></ul>
+          </div>
+        </div>
+      <div class="card">
+        <h3>Security</h3>
+        <form id="pwd-form">
+          <div class="grid two">
+            <label>
+              New Delete Password
+              <input type="password" id="pwd1" autocomplete="new-password" />
+            </label>
+            <label>
+              Confirm Password
+              <input type="password" id="pwd2" autocomplete="new-password" />
+            </label>
+          </div>
+          <div class="actions" style="margin-top:8px">
+            <button type="submit">Save Password</button>
+            <span id="pwd-status"></span>
+          </div>
+        </form>
+        <div class="actions" style="margin-top:8px">
+          <input type="password" id="unlock-pwd" placeholder="Enter password to unlock masters" />
+          <button id="unlock-btn">Unlock Masters</button>
+          <span id="unlock-status"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="invoice" class="tab active">
+      <h2>New Estimation</h2>
+      <div class="card">
+        <div class="grid four">
+          <label>
+            Date
+            <input type="date" id="inv-date" />
+          </label>
+          <label>
+            Type
+            <select id="inv-type">
+              <option value="Customer">Customer/Walk-In</option>
+              <option value="Partner">Partner</option>
+            </select>
+          </label>
+          <label>
+            Customer
+            <select id="inv-customer"></select>
+          </label>
+          <label>
+            Balance
+            <span id="cust-balance">0.00</span>
+          </label>
+          <label>
+            Operator
+            <select id="inv-operator" required></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Add Line</h3>
+        <div class="grid four">
+          <label>
+            Item
+            <select id="line-item"></select>
+          </label>
+          <label>
+            Price
+            <input type="number" id="line-price" min="0" step="0.01" />
+          </label>
+          <label>
+            Quantity
+            <input type="number" id="line-qty" min="1" step="1" value="1" />
+          </label>
+          <button id="add-line">Add</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Lines</h3>
+        <table id="lines-table">
+          <thead>
+          <tr>
+            <th>Description</th>
+            <th class="num">Price</th>
+            <th class="num">Qty</th>
+            <th class="num">Amount</th>
+            <th></th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot>
+          <tr>
+            <td colspan="3" class="num"><strong>Total</strong></td>
+            <td class="num" id="total-cell">0.00</td>
+            <td></td>
+          </tr>
+          </tfoot>
+        </table>
+        <div class="actions">
+          <label>
+            Payment Mode
+            <select id="inv-payment">
+              <option value="">Select</option>
+              <option value="Cash">Cash</option>
+              <option value="Online">Online</option>
+              <option value="Credit">Credit</option>
+            </select>
+          </label>
+          <button id="save-invoice" class="primary">Save Estimation</button>
+          <button id="cancel-edit" hidden>Cancel Edit</button>
+          <span id="edit-banner" hidden></span>
+        </div>
+        <div id="save-status"></div>
+      </div>
+    </section>
+
+    <section id="tx-report" class="tab">
+      <h2>Transactions Report</h2>
+      <div class="card">
+        <div class="grid five">
+          <label>
+            Type
+            <select id="tx-type">
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </label>
+          <label>
+            Date
+            <input type="date" id="tx-date" />
+          </label>
+          <label>
+            Customer
+            <select id="tx-customer"></select>
+          </label>
+          <label>
+            Payment
+            <select id="tx-payment">
+              <option value="">All</option>
+              <option value="Cash">Cash</option>
+              <option value="Online">Online</option>
+              <option value="Credit">Credit</option>
+            </select>
+          </label>
+          <label>
+            Operator
+            <select id="tx-operator">
+              <option value="">All</option>
+            </select>
+          </label>
+          <div class="actions" style="grid-column: 1 / -1">
+            <button id="tx-generate" class="primary">Generate</button>
+            <button id="tx-print">Print</button>
+            <button id="tx-export-summary">Export Summary CSV</button>
+            <button id="tx-export-invoices">Export Invoices CSV</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>By Payment Mode</h3>
+        <table id="tx-summary">
+          <thead>
+          <tr>
+            <th>Payment</th>
+            <th class="num">Count</th>
+            <th class="num">Total</th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Estimations</h3>
+        <table id="tx-table">
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>Date</th>
+            <th>Customer</th>
+            <th>Item</th>
+            <th>Payment</th>
+            <th class="num">Total</th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="items-report" class="tab">
+      <h2>Stock Input</h2>
+      <div class="card">
+        <h3>Items Entry</h3>
+        <div class="grid five">
+          <label>
+            Date
+            <input type="date" id="ie-date" />
+          </label>
+          <label>
+            Time
+            <input type="time" id="ie-time" />
+          </label>
+          <label>
+            Dealer
+            <select id="ie-dealer"></select>
+          </label>
+          <label>
+            Material Type
+            <select id="ie-material"></select>
+          </label>
+          <label>
+            Operator
+            <select id="ie-operator"></select>
+          </label>
+        </div>
+        <div class="grid three" style="margin-top:8px">
+          <label>
+            Quantity
+            <input type="number" id="ie-qty" min="0" step="1" />
+          </label>
+          <label>
+            Person
+            <select id="ie-person"></select>
+          </label>
+          <div class="actions">
+            <button id="ie-save" class="primary">Save Entry</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Manage Items Entry Lists</h3>
+        <div class="grid three">
+          <div>
+            <h4>Material Types</h4>
+            <ul id="ie-material-list"></ul>
+            <div class="actions"><button id="ie-material-add">Add Material Type</button></div>
+          </div>
+          <div>
+            <h4>Persons</h4>
+            <ul id="ie-person-list"></ul>
+            <div class="actions"><button id="ie-person-add">Add Person</button></div>
+          </div>
+          <div>
+            <h4>Dealers</h4>
+            <ul id="ie-dealer-list"></ul>
+            <div class="actions"><button id="ie-dealer-add">Add Dealer</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <table id="ir-table">
+          <thead>
+          <tr>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Dealer</th>
+            <th>Material</th>
+            <th class="num">Qty</th>
+            <th>Person</th>
+            <th>Operator</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="stock-statement" class="tab">
+      <h2>Stock Statement</h2>
+      <div class="card">
+        <div class="actions">
+          <button id="ss-generate" class="primary">Refresh Statement</button>
+          <button id="ss-export">Export CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <table id="ss-table">
+          <thead>
+          <tr>
+            <th>Item Description</th>
+            <th class="num">Stock In</th>
+            <th class="num">Stock Used</th>
+            <th class="num">Remaining Stock</th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="item-usage" class="tab">
+      <h2>Item Usage</h2>
+      <div class="card">
+        <div class="grid three">
+          <label>
+            Customer
+            <select id="iu-customer"></select>
+          </label>
+          <label>
+            From
+            <input type="date" id="iu-from" />
+          </label>
+          <label>
+            To
+            <input type="date" id="iu-to" />
+          </label>
+        </div>
+        <div class="actions" style="margin-top:8px">
+          <button id="iu-generate" class="primary">Generate Report</button>
+          <button id="iu-export">Export CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <table id="iu-table">
+          <thead>
+          <tr>
+            <th>Item Description</th>
+            <th class="num">Total Quantity Used</th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="cust-report" class="tab">
+      <h2>Customer Report</h2>
+      <div class="card">
+        <div class="grid four">
+          <label>
+            Customer
+            <select id="cr-customer"></select>
+          </label>
+          <label>
+            From
+            <input type="date" id="cr-from" />
+          </label>
+          <label>
+            To
+            <input type="date" id="cr-to" />
+          </label>
+          <label>
+            Operator
+            <select id="cr-operator">
+              <option value="">All</option>
+            </select>
+          </label>
+          <label style="grid-column: 1 / -1">
+            Items
+            <div id="cr-item-group" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:6px; border:1px solid #ccc; border-radius:4px; padding:6px; max-height:160px; overflow:auto;"></div>
+          </label>
+        </div>
+        <div class="actions" style="margin-top:8px">
+          <button id="cr-generate" class="primary">Generate</button>
+          <button id="cr-print">Print</button>
+          <button id="cr-export">Export CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="invoices-summary">
+          <span id="cr-count">0 estimations</span>
+          <span id="cr-total">Total: 0.00</span>
+        </div>
+        <table id="cr-table">
+          <thead>
+          <tr>
+            <th>Date</th>
+            <th>No</th>
+            <th>Customer</th>
+            <th>Item/Notes</th>
+            <th>Operator</th>
+            <th>Mode</th>
+            <th class="num">Amount</th>
+            <th class="num">Paid</th>
+            <th class="num">Balance</th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="invoices" class="tab">
+      <h2>Estimations</h2>
+      <div class="card">
+        <div class="invoices-summary">
+          <span id="invoices-count">0 estimations</span>
+          <span id="invoices-grand-total">Total: 0.00</span>
+        </div>
+        <table id="invoices-table">
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>Date</th>
+            <th>Customer</th>
+            <th>Payment</th>
+            <th class="num">Total</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="card" id="invoice-detail" hidden>
+        <div class="detail-header">
+          <h3>Estimation Detail</h3>
+          <div class="actions">
+            <button id="detail-print">Print</button>
+            <button id="detail-edit">Edit</button>
+            <button id="detail-delete">Delete</button>
+          </div>
+        </div>
+        <div id="invoice-header"></div>
+        <table>
+          <thead>
+          <tr>
+            <th>Description</th>
+            <th class="num">Price</th>
+            <th class="num">Qty</th>
+            <th class="num">Amount</th>
+          </tr>
+          </thead>
+          <tbody id="invoice-lines"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Backup & Restore</h3>
+        <div class="actions">
+          <button id="export-json">Export JSON</button>
+          <label class="import-label">
+            <input type="file" id="import-json" accept="application/json" />
+          </label>
+        </div>
+        <div id="import-status"></div>
+      </div>
+    </section>
+
+    <section id="payments" class="tab">
+      <h2>Payment In</h2>
+      <div class="card">
+        <div class="grid four">
+          <label>
+            Date
+            <input type="date" id="pay-date" />
+          </label>
+          <label>
+            Customer
+            <select id="pay-customer" required></select>
+          </label>
+          <label>
+            Payment Mode
+            <select id="pay-payment" required>
+              <option value="">Select</option>
+              <option value="Cash">Cash</option>
+              <option value="Online">Online</option>
+              <option value="Credit">Credit</option>
+            </select>
+          </label>
+          <label>
+            Operator
+            <select id="pay-operator" required></select>
+          </label>
+        </div>
+        <div class="grid two" style="margin-top:8px">
+          <label>
+            Amount
+            <input type="number" id="pay-amount" min="0" step="0.01" required />
+          </label>
+          <label>
+            Notes
+            <input type="text" id="pay-notes" placeholder="Optional" />
+          </label>
+        </div>
+        <div class="actions" style="margin-top:8px">
+          <button id="pay-save" class="primary">Save Payment</button>
+          <span id="pay-status"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Recent Payments</h3>
+        <table id="payments-table">
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>Date</th>
+            <th>Customer</th>
+            <th>Payment</th>
+            <th>Operator</th>
+            <th class="num">Amount</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    
+  </main>
+
+  <script src="app.js" defer></script>
+  <noscript>This app requires JavaScript.</noscript>
+</body>
+</html>

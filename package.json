@@ -1,0 +1,62 @@
+{
+  "name": "billing-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Simple billing software with customers, items, and invoices",
+  "main": "electron-main.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "electron:dev": "electron .",
+    "dist": "electron-builder -w",
+    "rebuild": "electron-rebuild -f -w sqlite3",
+    "postinstall": "npm run rebuild"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "sqlite3": "^5.1.7",
+    "sqlite": "^5.1.1",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0",
+    "electron": "^28.2.0",
+    "electron-builder": "^24.13.3",
+    "electron-rebuild": "^3.2.15"
+  },
+  "build": {
+    "appId": "com.rupa.printworld",
+    "productName": "Rupa Print World",
+    "directories": {
+      "output": "dist"
+    },
+    "asar": true,
+    "files": [
+      "public/**/*",
+      "server.js",
+      "package.json",
+      "electron-main.js"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        },
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Rupa Print World"
+    }
+  }
+}
